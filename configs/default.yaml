@@ -1,0 +1,37 @@
+# Default experiment configuration for vn-legal-retrieval.
+# The values below are the ones USED for the recorded runs (cross-check with results/metrics/*.json).
+dataset:
+  repo_id: GreenNode/zalo-ai-legal-text-retrieval-vn
+  license: MIT
+  test_queries: 788          # 818 rows in queries/test-*.parquet, 30 exact duplicate rows
+  test_qrels: 793            # 788 queries, 5 of them have 2 gold passages
+  train_queries: 2432        # qrels/train.jsonl; 24 query_ids overlap test -> excluded when tuning/fine-tuning
+  corpus_docs: 61425
+
+evaluation:
+  ks: [1, 5, 10, 20]
+  main_metrics: [ndcg@10, mrr@10, recall@1, recall@5, recall@10, recall@20, map@10]
+  n_boot: 1000
+  seed: 42
+
+bm25:
+  ngrams: [1, 2]             # syllables + syllable bigrams joined by "_"
+  k1: 0.5                    # selected on train (see results/bm25_tuning_train.json); k1=1.5 was the initial default
+  b: 0.75
+  expand_abbrev: false       # tried, did not improve (bm25_bi_abbr)
+  depth: 100
+
+dense:
+  # Candidates checked on Hugging Face on 2026-12-21 (see DATA_LICENSES.md)
+  models:
+    - bkai-foundation-models/vietnamese-bi-encoder   # Apache-2.0, RoBERTa-base 768d, max 256 tokens
+    - AITeamVN/Vietnamese_Embedding                  # Apache-2.0, BGE-M3 1024d, max 2048 tokens
+  max_length: 256
+  batch_size: 128
+  segment: pyvi              # BKAI requires word segmentation; pyvi is used in dense_bkai_seg_len256
+  depth: 100
+
+fusion:
+  method: rrf
+  rrf_k: 60
+  depth: 100
