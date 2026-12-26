@@ -57,7 +57,6 @@ confounders that were not isolated.
 |---|---|
 | numpy, pandas, scipy, scikit-learn, pyarrow | BSD-3-Clause |
 | huggingface-hub | Apache-2.0 |
-| rank-bm25 (declared in pyproject; the project's BM25 is hand-written on scipy) | Apache-2.0 |
 | sentence-transformers | Apache-2.0 |
 | PyTorch | BSD-3-Clause |
 | pyvi (Vietnamese word segmentation, used for BKAI) | MIT |
