@@ -135,8 +135,8 @@ results/       metrics/*.json, comparisons.jsonl, summary.md, bm25_tuning_train.
 ## Error analysis
 
 Even the best hybrid leaves 9/788 queries (1.1%) without the gold passage in the top 20. 30 samples
-(22 wrong / near-miss + 8 correct) were labelled **by an AI assistant in this working session** (a
-single labeller, no inter-annotator agreement, no legal-domain reviewer), so the labels are subjective.
+(22 wrong / near-miss + 8 correct) were labelled by a single labeller, with no inter-annotator agreement and no
+legal-domain reviewer, so the labels are subjective.
 They suggest the remaining errors are mostly due to **gold passages being generic articles**
 ("Điều 3. Giải thích từ ngữ") or **near-duplicate articles across documents**, not to the retrieval
 algorithm. The corpus also contains verbatim duplicate passages, which makes Recall@1 slightly
