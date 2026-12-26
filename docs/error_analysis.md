@@ -1,22 +1,24 @@
 # Error analysis
 
-Date: 2026-12-21. The data lives in `results/error_analysis_manual.csv` (30 manually labelled samples,
-`error_type` + `note` columns), `results/error_analysis_pool_bm25.csv` (pool of 40 failures@20 of
-`bm25_bi_tuned`) and `results/error_analysis_pool_hybrid.csv` (the 9 failures@20 of
+Date: 2026-12-21 (revised 2026-12-26). The data lives in `results/error_analysis_manual.csv` (30 manually
+labelled samples, `error_type` + `note` columns), `results/error_analysis_pool_bm25.csv` (pool of 40
+failures@20 of `bm25_bi_tuned`) and `results/error_analysis_pool_hybrid.csv` (the 9 failures@20 of
 `hybrid_bm25tuned_bkaiseg`).
 
 ## 1. Sampling
 
 | Source | Pool | Errors sampled | How |
 |---|---|---|---|
-| `bm25_bi_tuned` (BM25 syllables + bigram, k1=0.5, b=0.75) | 55/788 queries with gold outside top-20 (**7.0%**) | 3 | The first 3 failures@20 inspected when surveying the pool |
-| `hybrid_bm25tuned_bkaiseg` (best) | 9/788 queries with gold outside top-20 (**1.1%**) | 9 (all) | Every failure@20 case |
-| `hybrid_bm25tuned_bkaiseg` | gold at rank 4–17 | 10 | Random (seed 42), after dropping the first 8 rank-1 cases |
+| `bm25_bi_tuned` (BM25 syllables + bigram, k1=0.5, b=0.75) | 55/788 queries with gold outside top-20 (**7.0%**) | 3 (gold rank 50, >20, >20) | The first 3 failures@20 inspected when surveying the pool |
+| `hybrid_bm25tuned_bkaiseg` (best) | 9/788 queries with gold outside top-20 (**1.1%**) | 9 (all; gold rank 24, 26, 36, 52 and 5 beyond the stored top-100) | Every failure@20 case |
+| `hybrid_bm25tuned_bkaiseg` | gold at rank 4–17 | 10 | Ad-hoc random draw (seed 42) made during the working session, after dropping the first 8 rank-1 cases. This is **not** what `scripts/error_analysis.py` implements (see section 5) |
 | `hybrid_bm25tuned_bkaiseg` | gold at rank 1 | 8 | The first 8 rank-1 cases (the "success" control) |
 
-Total: **30 samples** (22 wrong / near-miss + 8 rank-1 successes). Labelling was done by one person
-(the AI assistant in this working session) by reading the query, the gold title + text and the
-top-1/top-3 titles; labels are subjective, the sample is small, and there is no inter-annotator agreement.
+Total: **30 samples** (22 wrong / near-miss + 8 rank-1 successes). Labelling was done by one labeller:
+the **AI assistant in this working session**, by reading the query, the gold title + text and the
+top-1/top-3 titles. There was no human labeller, no legal-domain reviewer and no inter-annotator
+agreement, so the labels are subjective and the sample is small. One of the 30 queries is among the 24
+query_ids shared between train and test (see `DATA_LICENSES.md`).
 
 Baseline numbers for reading the table: `bm25_bi_tuned` Recall@10 0.9004 / Recall@20 0.9289;
 `hybrid_bm25tuned_bkaiseg` Recall@10 0.9784 / Recall@20 0.9873 / nDCG@10 0.8757.
@@ -62,6 +64,12 @@ Total: 8 + 5 + 4 + 4 + 1 = 22.
    the upper bound of gains from fixing only the ranking without changing the labels; most of the
    remaining upside sits in the near-miss cases (gold at ranks 2–10), i.e. a reranking / list
    pruning problem rather than a recall problem.
+5. **Verbatim duplicate passages inflate the miss count.** Checked on 2026-12-26 with an ad-hoc script
+   (not committed): 1,429 corpus passages belong to a group with identical title + text. The gold of
+   24 test queries is in such a group, and for **17** of them the hybrid's top-1 has a different
+   `corpus_id` than the gold but is an exact copy of it, so it is scored as a miss at rank 1. Recall@1
+   is therefore understated by up to 17/788 ≈ 2.2 points. This is one concrete instance of the
+   "1 binary gold per query" problem in point 1, and it was not corrected for in any reported metric.
 
 ## 5. Reproduction
 
@@ -70,5 +78,9 @@ uv run python scripts/error_analysis.py --run hybrid_bm25tuned_bkaiseg --out res
 uv run python scripts/error_analysis.py --run bm25_bi_tuned --out results/err_pool_bm25.csv --n-fail 40
 ```
 
-`results/error_analysis_manual.csv` keeps the 30 labelled samples with `query_id` and the real
-`gold_rank` computed from the run.
+These commands rebuild **a similar stratified pool, not the identical 30 rows**. The script defines a
+near-miss as gold at rank 11–20 (`--n-near`), while the labelled sample contains 10 near-misses at rank
+4–17 drawn ad hoc (section 1). It also needs `results/runs/*.jsonl`, which are git-ignored and must be
+regenerated first (see the README). `results/error_analysis_manual.csv` is the record of the 30 labelled
+samples, with `query_id` and the `gold_rank` computed from the named run (re-checked against the run
+files on 2026-12-26: 30/30 consistent).
